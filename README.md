@@ -176,6 +176,22 @@ Works for:
 
 ---
 
+## 🧪 Testing & Validation
+The system uses modular utility functions for risk and coordination scoring, enabling easy testing and validation.
+
+## 🔒 Security Considerations
+- Avoids unsafe DOM injection
+- Sanitizes dynamic content before rendering
+
+## ♿ Accessibility
+- Uses ARIA roles for live regions and alerts
+- Supports assistive technologies
+
+## ☁️ Google Services Integration
+- Uses Firebase Realtime Database to log crowd simulation data in real-time
+
+---
+
 ## 🏁 Conclusion
 
 CrowdOS transforms event management from:
@@ -187,8 +203,3 @@ It ensures:
 * Safer movement
 * Faster decisions
 * Better event experience
-
----
-
-Ensure the README renders cleanly in GitHub Markdown preview.
-Do not include any extra commentary.

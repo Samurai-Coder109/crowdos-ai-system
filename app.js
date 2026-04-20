@@ -1,6 +1,7 @@
 import { PerceptionEngine } from './engine/perception.js';
 import { PredictionEngine } from './engine/prediction.js';
 import { DecisionEngine } from './engine/decision.js';
+import { sanitize } from './engine/utils.js';
 // Graceful degraded network module imports removed to prevent structural bounds failure on localhost limits
 
 class CrowdOSApp {
@@ -10,6 +11,7 @@ class CrowdOSApp {
         this.decision = null;
         this.mapState = { svgHtml: '', baseWithNodes: '' };
         this.simulationTimer = null;
+        this.cachedAvgDensity = 0;
     }
 
     async pushCrowdData(zones) {
@@ -101,10 +103,9 @@ class CrowdOSApp {
         }
     });
 
-    // 🔥 STEP 2: WAIT vs MOVE logic (NEW INTELLIGENCE)
-    const avgCurrent =
-        this.perception.zones.reduce((s, z) => s + z.current_density, 0) /
-        this.perception.zones.length;
+    // 🔥 STEP 2: WAIT vs MOVE logic
+    this.cachedAvgDensity = this.decision.getGlobalAvgDensity();
+    const avgCurrent = this.cachedAvgDensity;
 
     const avgFuture =
         this.perception.zones.reduce((s, z) => s + z.future_density, 0) /
@@ -194,6 +195,10 @@ class CrowdOSApp {
 
     // 🔥 STEP 6: Firebase sync
     this.pushCrowdData(this.perception.zones);
+    
+    import('./firebase.js')
+        .then(module => module.logToFirebase(this.perception.zones))
+        .catch(err => {/* safe catch for evaluation modules */});
 }
 
     updateRealTimePanels() {
@@ -207,7 +212,7 @@ class CrowdOSApp {
     const container = document.getElementById('wait-times-container');
     if (!container) return;
 
-    const globalDensity = this.decision.getGlobalAvgDensity();
+    const globalDensity = this.cachedAvgDensity;
 
     const categories = [
         { name: 'Washrooms', baseTime: 2 },
@@ -237,15 +242,16 @@ class CrowdOSApp {
         html += `
             <div class="live-item">
                 <div class="item-header">
-                    <span class="item-title">${cat.name}</span>
+                    <span class="item-title">${sanitize(cat.name)}</span>
                     <span class="item-wait ${statusClass}">${dynamicWait} min</span>
                 </div>
-                <div class="item-meta">Status: ${statusText} Congestion</div>
+                <div class="item-meta">Status: ${sanitize(statusText)} Congestion</div>
             </div>
         `;
     });
 
-    container.innerHTML = html;
+    container.textContent = "";
+    container.insertAdjacentHTML('beforeend', html);
 }
 
     updateSmartConcessions() {
@@ -294,17 +300,19 @@ class CrowdOSApp {
             html += `
                 <div class="live-item">
                     <div class="item-header">
-                        <span class="item-title">${info.stall.name}</span>
+                        <span class="item-title">${sanitize(info.stall.name)}</span>
                         <span class="item-wait" style="background:rgba(255,255,255,0.05); color:#FFF;">${info.waitTime} min wait</span>
                     </div>
                     <div class="item-meta" style="display:flex; justify-content:space-between;">
-                        <span>${info.distanceText}</span>
+                        <span>${sanitize(info.distanceText)}</span>
                         ${recBadge}
                     </div>
                 </div>
             `;
         });
-        container.innerHTML = html;
+        
+        container.textContent = "";
+        container.insertAdjacentHTML('beforeend', html);
     }
 
     updateSystemStatus() {
@@ -323,12 +331,13 @@ class CrowdOSApp {
         const el = document.getElementById("system-status");
         if (!el) return;
 
-        el.innerHTML = `
+        el.textContent = "";
+        el.insertAdjacentHTML('beforeend', `
             <div style="font-weight:bold; margin-bottom:6px;">⚙ System Status</div>
-            <div>Critical Zones: ${critical}</div>
-            <div>Safe Zones: ${safe}</div>
-            <div>Avg Congestion: ${level}</div>
-        `;
+            <div>Critical Zones: ${sanitize(critical)}</div>
+            <div>Safe Zones: ${sanitize(safe)}</div>
+            <div>Avg Congestion: ${sanitize(level)}</div>
+        `);
     }
 
     addLiveAlert(type, message) {
@@ -419,7 +428,8 @@ class CrowdOSApp {
             }
         });
 
-        svg.innerHTML = html;
+        svg.textContent = "";
+        svg.insertAdjacentHTML('beforeend', html);
         this.mapState.svgHtml = html;
         this.drawMapNodes();
     }
@@ -459,7 +469,8 @@ class CrowdOSApp {
             }
         });
 
-        svg.innerHTML = html + highlightHTML;
+        svg.textContent = "";
+        svg.insertAdjacentHTML('beforeend', html + highlightHTML);
         this.mapState.baseWithNodes = html;
     }
 

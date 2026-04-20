@@ -1,3 +1,5 @@
+import { calculateRiskScore, getCoordinationLabel } from './utils.js';
+
 export class DecisionEngine {
     constructor(perceptionEngine, predictionEngine) {
         this.perception = perceptionEngine;
@@ -77,15 +79,15 @@ export class DecisionEngine {
             explanationMsg += ` ⚠ SYSTEM ALERT: Multiple zones exceeding safe capacity. Auto-redistribution active.`;
         }
         
-        const predictiveRisk = Math.max(bestAnalysis.maxRisk, bestAnalysis.avgDensity);
-        const coordLabel = coordScore > 80 ? "Balanced Flow" : coordScore > 60 ? "Moderate Load" : "System Imbalance";
+        const predictiveRisk = calculateRiskScore(Math.max(bestAnalysis.maxRisk, bestAnalysis.avgDensity));
+        const coordLabel = getCoordinationLabel(coordScore || 0);
 
         return {
             OUTPUT: {
                 recommended_action: waitOrMoveAction,
                 estimated_time: estimatedWalkTime,
                 metrics: {
-                    risk_score: Number(predictiveRisk.toFixed(2)),
+                    risk_score: predictiveRisk,
                     congestion_index: Math.round(bestAnalysis.avgDensity * 100),
                     route_efficiency_score: Number(bestEffScore.toFixed(2)),
                     coordination_score: coordScore || 0,
@@ -176,15 +178,15 @@ export class DecisionEngine {
             explanationMsg += ` ⚠ SYSTEM ALERT: Multiple zones exceeding safe capacity. Auto-redistribution active.`;
         }
 
-        const predictiveRisk = Math.max(finalAnalysis.maxRisk, finalAnalysis.avgDensity);
-        const coordLabel = coordScore > 80 ? "Balanced Flow" : coordScore > 60 ? "Moderate Load" : "System Imbalance";
+        const predictiveRisk = calculateRiskScore(Math.max(finalAnalysis.maxRisk, finalAnalysis.avgDensity));
+        const coordLabel = getCoordinationLabel(coordScore || 0);
 
         return {
             OUTPUT: {
                 recommended_action: waitOrMoveAction,
                 estimated_time: totalTime,
                 metrics: {
-                   risk_score: Number(predictiveRisk.toFixed(2)),
+                   risk_score: predictiveRisk,
                    congestion_index: Math.round(finalAnalysis.avgDensity * 100),
                    route_efficiency_score: Number(bestEffScore.toFixed(2)),
                    coordination_score: coordScore || 0,
@@ -273,16 +275,16 @@ export class DecisionEngine {
             explanationMsg += ` ⚠ SYSTEM ALERT: Multiple zones exceeding safe capacity. Auto-redistribution active.`;
         }
 
-        const predictiveRisk = Math.max(bestAnalysis.maxRisk, bestAnalysis.avgDensity);
+        const predictiveRisk = calculateRiskScore(Math.max(bestAnalysis.maxRisk, bestAnalysis.avgDensity));
         const coordScore = this.computeCoordinationScore();
-        const coordLabel = coordScore > 80 ? "Balanced Flow" : coordScore > 60 ? "Moderate Load" : "System Imbalance";
+        const coordLabel = getCoordinationLabel(coordScore || 0);
 
         return {
             OUTPUT: {
                 recommended_action: waitOrMoveAction,
                 estimated_time: Math.ceil(bestRoute.distance_m / 80),
                 metrics: {
-                   risk_score: Number(predictiveRisk.toFixed(2)),
+                   risk_score: predictiveRisk,
                    congestion_index: Math.round(bestAnalysis.avgDensity * 100),
                    route_efficiency_score: Number(bestEffScore.toFixed(2)),
                    coordination_score: coordScore || 0,

@@ -63,7 +63,7 @@
                     <h2>Live Alerts Feed</h2>
                     <span class="badge">System AI</span>
                 </div>
-                <div id="live-alerts-feed" class="live-list feed-scroller" style="max-height: 250px; overflow-y: auto;">
+                <div id="live-alerts-feed" class="live-list feed-scroller" style="max-height: 250px; overflow-y: auto;" role="alert" aria-live="assertive">
                     <div class="alert-msg">System initializing...</div>
                 </div>
 
@@ -77,7 +77,7 @@
                         <input type="text" id="text-intent" class="intent-input" placeholder="Type instruction (e.g. 'I want food')" />
                         <button id="btn-submit-text" class="btn-micro">SEND</button>
                     </div>
-                    <div id="assistant-console" class="console-logs"></div>
+                    <div id="assistant-console" class="console-logs" role="log" aria-live="polite"></div>
                 </div>
 
                 <div class="controls-area">
